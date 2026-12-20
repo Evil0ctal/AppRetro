@@ -9,5 +9,5 @@
 #import "../Core/PrivateAPIs/AppStoreDaemon+Private.h"
 #import "../Core/PrivateAPIs/StoreKitUI+Private.h"
 
-// ObjC App Store (re)download helper (MuffinStore flow).
+// ObjC App Store (re)download helper (ASDPurchaseManager).
 #import "../Core/Services/MFSPurchase.h"
