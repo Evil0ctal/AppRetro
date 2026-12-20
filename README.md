@@ -32,30 +32,17 @@ Written in Swift / SwiftUI, packaged as a `.tipa` for sideloading via
 
 ## Requirements
 
-- **iOS 14 – 17** on an arm64 device (same range TrollStore supports)
+- **iOS 15 – 17** on an arm64 device
 - [**TrollStore**](https://github.com/opa334/TrollStore) installed on the
   device — this app uses private frameworks and needs TrollStore's
   `platform-application` entitlement injection
-- To build locally: Xcode **15.x** (Xcode 16+ bumps the deployment target
-  floor above iOS 14) and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
+- Xcode 15+ and [XcodeGen](https://github.com/yonaskolb/XcodeGen) +
+  [`ldid`](https://github.com/ProcursusTeam/ldid) for local builds
+  (`brew install xcodegen ldid`)
 
 ## Build
 
-### Preferred: GitHub Actions
-
-The repo ships a `.github/workflows/build-tipa.yml` workflow that pins
-Xcode 15.4 on a `macos-14` runner, so the deployment target stays at
-iOS 14.0 regardless of your local Xcode version.
-
-```bash
-# Push a commit (or re-run the workflow), then fetch the artifact:
-Scripts/pull-artifact.sh         # downloads the latest .tipa into ./build/
-```
-
-Tag a commit `vX.Y.Z` and the workflow also publishes a GitHub Release
-with the attached `.tipa` and `SHA256SUMS.txt`.
-
-### Local build (only on Xcode ≤ 15.x)
+### Local
 
 ```bash
 Scripts/bootstrap.sh      # installs XcodeGen if needed, generates .xcodeproj
@@ -65,10 +52,17 @@ Scripts/build_tipa.sh     # → build/AppRetro.tipa
 Transfer `build/AppRetro.tipa` to the device (AirDrop, Files app, `scp` to
 `/var/mobile/Media/`, etc.) and open it with TrollStore to install.
 
-> **Xcode 16+/27 note**: later Xcode versions only accept
-> `IPHONEOS_DEPLOYMENT_TARGET >= 15.0`. If that's all you have, either
-> edit `project.yml` to set `IPHONEOS_DEPLOYMENT_TARGET: 15.0` or use the
-> CI path above.
+### GitHub Actions
+
+The repo ships a `.github/workflows/build-tipa.yml` workflow that runs the
+same build on `macos-latest` and uploads the `.tipa` as an artifact for
+every push. Tag a commit `vX.Y.Z` and the workflow also publishes a
+GitHub Release with the attached `.tipa` and `SHA256SUMS.txt`.
+
+```bash
+# Fetch the latest CI-built artifact into ./build/
+Scripts/pull-artifact.sh
+```
 
 ## Project layout
 
