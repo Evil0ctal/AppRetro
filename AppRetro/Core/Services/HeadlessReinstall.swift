@@ -29,10 +29,14 @@ enum HeadlessReinstall {
         try? "checkPendingCommand fired \(ISO8601DateFormatter().string(from: Date()))"
             .write(toFile: markerPath, atomically: true, encoding: .utf8)
 
-        guard let data = try? Data(contentsOf: URL(fileURLWithPath: commandPath)),
-              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        guard let data = try? Data(contentsOf: URL(fileURLWithPath: commandPath))
         else { return }  // normal launch, nothing pending
-        try? FileManager.default.removeItem(atPath: commandPath)  // consume
+        // Delete first as a lock: if removeItem throws (already gone), a concurrent
+        // .task / scenePhase invocation is handling it — bail to avoid double-dispatch.
+        do { try FileManager.default.removeItem(atPath: commandPath) }
+        catch { return }
+        guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else { return }
 
         await runReinstall(bundle: obj["bundle"] as? String,
                            version: (obj["version"] as? String) ?? "latest",
@@ -82,18 +86,32 @@ enum HeadlessReinstall {
             //     app's own external id (exact same version, no accidental
             //     up/downgrade); fall back to the newest history entry.
             let extId: Int64
+            let vlow = version.lowercased()
             if let explicit = Int64(version), explicit > 0 {
-                extId = explicit
-            } else if let installed = await env.installedApps.currentExternalIdentifier(forBundle: bundle) {
-                extId = installed
+                extId = explicit                       // explicit external_identifier
+            } else if vlow == "latest" || vlow == "current" || vlow == "0" || vlow.isEmpty {
+                // Reinstall the currently-installed version.
+                if let installed = await env.installedApps.currentExternalIdentifier(forBundle: bundle) {
+                    extId = installed
+                } else {
+                    let history = try await env.history.fetchHistory(trackId: itunes.trackId)
+                    guard let current = history.first else {
+                        writeResult(false, "no installed metadata or version history for \(bundle)",
+                                    trackId: itunes.trackId)
+                        return
+                    }
+                    extId = current.externalIdentifier
+                }
             } else {
+                // A version STRING like "9.58" → resolve to its external_identifier
+                // via the version-history service (sub-decision A).
                 let history = try await env.history.fetchHistory(trackId: itunes.trackId)
-                guard let current = history.first else {
-                    writeResult(false, "no installed metadata or version history for \(bundle)",
+                guard let match = history.first(where: { $0.bundleVersion == version }) else {
+                    writeResult(false, "version \(version) not found in history for \(bundle)",
                                 trackId: itunes.trackId)
                     return
                 }
-                extId = current.externalIdentifier
+                extId = match.externalIdentifier
             }
 
             try await env.purchase.downgrade(trackId: itunes.trackId,

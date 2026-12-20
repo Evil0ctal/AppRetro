@@ -54,7 +54,7 @@ targets:
         CFBundleDevelopmentRegion: en
         CFBundleDisplayName: AppRetro
         CFBundleName: AppRetro
-        CFBundleShortVersionString: "2.0.1"
+        CFBundleShortVersionString: "2.0.2"
         CFBundleVersion: "1"
         CFBundlePackageType: APPL
         CFBundleLocalizations: [en]

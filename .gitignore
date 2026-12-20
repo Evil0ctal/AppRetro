@@ -34,3 +34,6 @@ AppRetro.xcodeproj
 docs/
 .claude/
 entitlements.full.plist.bak
+
+# Claude Code memory — never pushed to GitHub
+CLAUDE.md

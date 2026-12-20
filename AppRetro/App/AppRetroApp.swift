@@ -3,6 +3,7 @@ import SwiftUI
 @main
 struct AppRetroApp: App {
     @StateObject private var env = AppRetroEnvironment()
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         // Must happen before any NSClassFromString resolution.
@@ -21,6 +22,14 @@ struct AppRetroApp: App {
                 .task {
                     // Automation entry (modal-free): run a pending command file on launch.
                     await HeadlessReinstall.checkPendingCommand(env: env)
+                }
+                .onChange(of: scenePhase) { phase in
+                    // Re-check on every foreground, not just cold launch — a daemon
+                    // `uiopen -b` warm-foregrounds an already-running AppRetro without
+                    // re-firing `.task`, so the command file would otherwise be missed.
+                    if phase == .active {
+                        Task { await HeadlessReinstall.checkPendingCommand(env: env) }
+                    }
                 }
         }
     }
