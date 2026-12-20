@@ -8,6 +8,11 @@ import os.log
 /// its icon.
 protocol InstalledAppsServicing: Sendable {
     func fetchInstalledApps() async throws -> [InstalledApp]
+
+    /// Reads just one installed app's current `external_identifier` (appExtVrsId)
+    /// from its iTunesMetadata, without enumerating or rendering icons.
+    /// nil if the app isn't installed or isn't an App Store app.
+    func currentExternalIdentifier(forBundle bundleId: String) async -> Int64?
 }
 
 final class InstalledAppsService: InstalledAppsServicing, @unchecked Sendable {
@@ -66,6 +71,24 @@ final class InstalledAppsService: InstalledAppsServicing, @unchecked Sendable {
             out.sort { $0.localizedName.localizedCaseInsensitiveCompare($1.localizedName) == .orderedAscending }
             log.info("Enumerated \(out.count, privacy: .public) user apps")
             return out
+        }.value
+    }
+
+    func currentExternalIdentifier(forBundle bundleId: String) async -> Int64? {
+        await Task.detached(priority: .userInitiated) {
+            guard let workspaceClass = NSClassFromString("LSApplicationWorkspace") as? NSObject.Type,
+                  let workspace = workspaceClass
+                    .perform(NSSelectorFromString("defaultWorkspace"))?
+                    .takeUnretainedValue() as? NSObject,
+                  let proxies = workspace
+                    .perform(NSSelectorFromString("allInstalledApplications"))?
+                    .takeUnretainedValue() as? [NSObject]
+            else { return nil }
+
+            for proxy in proxies where Self.stringProperty(of: proxy, name: "bundleIdentifier") == bundleId {
+                return Self.readMetadata(for: proxy).externalId
+            }
+            return nil
         }.value
     }
 

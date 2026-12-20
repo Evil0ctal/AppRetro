@@ -8,3 +8,6 @@
 #import "../Core/PrivateAPIs/StoreServices+Private.h"
 #import "../Core/PrivateAPIs/AppStoreDaemon+Private.h"
 #import "../Core/PrivateAPIs/StoreKitUI+Private.h"
+
+// ObjC App Store (re)download helper (MuffinStore flow).
+#import "../Core/Services/MFSPurchase.h"

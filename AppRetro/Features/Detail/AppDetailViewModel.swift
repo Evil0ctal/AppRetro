@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import UIKit
 import os.log
 
 @MainActor
@@ -66,10 +67,13 @@ final class AppDetailViewModel: ObservableObject {
 
             try await env.purchase.downgrade(
                 trackId: itunes.trackId,
-                externalIdentifier: externalIdentifier,
-                accountDSID: env.account.activeAccountDSID()
+                bundleID: itunes.bundleId,
+                externalIdentifier: externalIdentifier
             )
             purchaseState = .done
+            // Return to the Home screen after kicking off the download; the
+            // download continues in the background.
+            _ = UIApplication.shared.perform(NSSelectorFromString("suspend"))
         } catch {
             log.error("Downgrade failed: \(error.localizedDescription, privacy: .public)")
             purchaseState = .failed(error.localizedDescription)

@@ -76,8 +76,8 @@ struct BackupListView: View {
         do {
             try await env.purchase.downgrade(
                 trackId: backup.trackId,
-                externalIdentifier: backup.originalExternalIdentifier,
-                accountDSID: env.account.activeAccountDSID()
+                bundleID: backup.bundleIdentifier,
+                externalIdentifier: backup.originalExternalIdentifier
             )
             env.backups.removeBackup(for: backup.bundleIdentifier)
             reload()

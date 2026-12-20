@@ -1,13 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  Applied to the binary by `ldid -S<path> <bin>` during packaging. These
-  unlock the private frameworks AppRetro depends on (ASDPurchaseManager,
-  SKUIItemStateCenter, LSApplicationWorkspace._applicationIconImage...).
-  Without `platform-application` the binary cannot look up any of them at
-  runtime; without `com.apple.itunesstored.private` the Store APIs refuse
-  the purchase call. TrollStore itself has to be installed on the device
-  for these to be honored.
+  Narrowed set. appstored returns a nil response (drops the purchase) for an
+  over-privileged "sandbox-bypass" client, so we DELIBERATELY omit:
+    com.apple.private.security.no-sandbox
+    com.apple.private.security.container-manager
+    com.apple.private.MobileContainerManager.allowed
+    com.apple.private.security.storage.AppBundles / .MobileDocuments / storage-exempt.heritable
+  and keep container-required = false, which the ASDPurchaseManager download
+  requires. We re-add only the specific grants our own
+  features need (app list, "/" file access for the automation command/result files,
+  uninstall). Full previous set: ../entitlements.full.plist.bak.
 -->
 <plist version="1.0">
 <dict>
@@ -16,15 +19,25 @@
     <key>application-identifier</key>
     <string>org.evil0ctal.appretro</string>
 
-    <!-- Required for ASDPurchaseManager / SKUIItemStateCenter -->
+    <!-- Store purchase + account (required for ASDPurchaseManager to download) -->
     <key>com.apple.itunesstored.private</key>
     <true/>
+    <key>com.apple.private.accounts.allaccounts</key>
+    <true/>
+    <key>com.apple.CommCenter.fine-grained</key>
+    <array>
+        <string>data-allowed-write</string>
+    </array>
+    <key>com.apple.private.security.container-required</key>
+    <false/>
 
-    <!-- Needed to keep LaunchServices in sync after an app install -->
+    <!-- App list (LSApplicationWorkspace.allInstalledApplications) -->
+    <key>com.apple.private.coreservices.canmaplsdatabase</key>
+    <true/>
     <key>com.apple.lsapplicationworkspace.rebuildappdatabases</key>
     <true/>
 
-    <!-- Allow enumerating/uninstalling other apps and freeing cached space -->
+    <!-- Uninstall support -->
     <key>com.apple.private.uninstall.deletion</key>
     <true/>
     <key>com.apple.mobile.deleted.AllowFreeSpace</key>
@@ -36,23 +49,12 @@
         <string>SetCapabilities</string>
     </array>
 
-    <!-- Sandbox relaxation so we can read bundle metadata and container data -->
-    <key>com.apple.private.security.no-sandbox</key>
-    <true/>
-    <key>com.apple.private.security.container-required</key>
-    <true/>
-    <key>com.apple.private.MobileContainerManager.allowed</key>
-    <true/>
-    <key>com.apple.private.security.storage.AppBundles</key>
-    <true/>
-    <key>com.apple.private.security.storage-exempt.heritable</key>
-    <true/>
+    <!-- "/" read-write: the automation command/result files live in /var/tmp -->
     <key>com.apple.security.exception.files.absolute-path.read-write</key>
     <array>
         <string>/</string>
     </array>
 
-    <!-- Notifications for post-install activity -->
     <key>SBAppUsesLocalNotifications</key>
     <true/>
 </dict>

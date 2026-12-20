@@ -147,8 +147,8 @@ struct DownloadByLinkView: View {
         do {
             try await env.purchase.downgrade(
                 trackId: trackId,
-                externalIdentifier: extId,
-                accountDSID: env.account.activeAccountDSID()
+                bundleID: "",
+                externalIdentifier: extId
             )
             purchaseState = .done
         } catch {

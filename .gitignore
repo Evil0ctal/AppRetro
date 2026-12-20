@@ -33,3 +33,4 @@ AppRetro.xcodeproj
 # Local-only notes and session memory
 docs/
 .claude/
+entitlements.full.plist.bak
