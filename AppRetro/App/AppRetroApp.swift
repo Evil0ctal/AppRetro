@@ -13,10 +13,6 @@ struct AppRetroApp: App {
         WindowGroup {
             AppListView()
                 .environmentObject(env)
-                .onOpenURL { url in
-                    // Manual entry: appretro://reinstall?bundle=&version= (shows iOS confirm modal)
-                    Task { await HeadlessReinstall.handle(url: url, env: env) }
-                }
                 .task {
                     // Automation entry (modal-free): run a pending command file on launch.
                     await HeadlessReinstall.checkPendingCommand(env: env)

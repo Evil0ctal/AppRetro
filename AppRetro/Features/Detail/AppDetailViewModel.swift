@@ -29,7 +29,18 @@ final class AppDetailViewModel: ObservableObject {
 
     private let log = Logger(subsystem: "org.evil0ctal.appretro", category: "AppDetailVM")
 
-    func load(for app: InstalledApp, env: AppRetroEnvironment) async {
+    func load(for app: InstalledApp, env: AppRetroEnvironment, forceRefresh: Bool = false) async {
+        // Serve from the 24h cache unless the user pulled to refresh — avoids a
+        // lookup + history round-trip on every tap.
+        if !forceRefresh,
+           let cached = VersionCache.shared.get(app.bundleIdentifier),
+           cached.isFresh(ttl: VersionCache.ttl) {
+            iTunesApp = cached.itunes
+            storefront = cached.country
+            versions = cached.versions
+            loadState = .ready
+            return
+        }
         loadState = .lookingUp
         do {
             let (itunes, country) = try await env.lookup.lookup(
@@ -41,6 +52,8 @@ final class AppDetailViewModel: ObservableObject {
 
             loadState = .fetchingHistory
             versions = try await env.history.fetchHistory(trackId: itunes.trackId)
+            VersionCache.shared.set(app.bundleIdentifier,
+                CachedVersions(itunes: itunes, country: country, versions: versions, fetchedAt: Date()))
             loadState = .ready
         } catch {
             log.error("Detail load failed: \(error.localizedDescription, privacy: .public)")
@@ -78,5 +91,11 @@ final class AppDetailViewModel: ObservableObject {
             log.error("Downgrade failed: \(error.localizedDescription, privacy: .public)")
             purchaseState = .failed(error.localizedDescription)
         }
+    }
+
+    /// Reinstall the exact installed version (fallback: latest known external id).
+    func reinstallCurrent(for app: InstalledApp, env: AppRetroEnvironment) async {
+        let extId = app.currentExternalIdentifier ?? versions.first?.externalIdentifier ?? 0
+        await downgrade(for: app, to: extId, env: env)
     }
 }

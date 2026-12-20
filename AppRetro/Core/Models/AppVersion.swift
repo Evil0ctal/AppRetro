@@ -5,7 +5,7 @@ import Foundation
 ///   { "data": [ { "external_identifier": 123456789,
 ///                 "bundle_version": "1.2.3",
 ///                 "created_at": "2020-01-15" }, ... ] }
-struct AppVersion: Identifiable, Hashable, Decodable {
+struct AppVersion: Identifiable, Hashable, Codable {
     var id: Int64 { externalIdentifier }
 
     let externalIdentifier: Int64   // appExtVrsId — the key we plug into buyParameters

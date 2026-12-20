@@ -76,10 +76,6 @@ targets:
           NSAllowsLocalNetworking: true
         SBAppUsesLocalNotifications: true
         UIPrerenderedIcon: true
-        CFBundleURLTypes:
-          - CFBundleURLName: org.evil0ctal.appretro
-            CFBundleURLSchemes:
-              - appretro
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.evil0ctal.appretro

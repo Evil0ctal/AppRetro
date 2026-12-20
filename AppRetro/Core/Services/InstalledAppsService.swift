@@ -1,5 +1,6 @@
 import Foundation
 import UIKit
+import ObjectiveC
 import os.log
 
 /// Enumerates every app installed on this device via the private
@@ -53,7 +54,7 @@ final class InstalledAppsService: InstalledAppsServicing, @unchecked Sendable {
                 let bundleVersion = Self.stringProperty(of: proxy, name: "bundleVersion")
 
                 let (externalId, trackId) = Self.readMetadata(for: proxy)
-                let icon = Self.loadIcon(workspace: workspace, bundleId: bundleId)
+                let icon = Self.loadIcon(bundleId: bundleId)
 
                 out.append(InstalledApp(
                     bundleIdentifier: bundleId,
@@ -130,15 +131,18 @@ final class InstalledAppsService: InstalledAppsServicing, @unchecked Sendable {
         return (nil, nil)
     }
 
-    private static func loadIcon(workspace: NSObject, bundleId: String) -> UIImage? {
+    private static func loadIcon(bundleId: String) -> UIImage? {
+        // The icon-image API lives on UIImage as a CLASS method, not on
+        // LSApplicationWorkspace (calling it on the workspace returned nil → blank
+        // icons). +[UIImage _applicationIconImageForBundleIdentifier:format:scale:]
+        // reads the icon cache, so it works for asset-catalog icons too.
+        // format 2 = Home-screen icon; scale 2 (hardcoded — runs off the main thread).
+        guard let uiImageClass: AnyClass = NSClassFromString("UIImage") else { return nil }
         let sel = NSSelectorFromString("_applicationIconImageForBundleIdentifier:format:scale:")
-        guard workspace.responds(to: sel) else { return nil }
-
-        typealias IconFn = @convention(c)
-            (NSObject, Selector, NSString, Int, CGFloat) -> UIImage?
-        let imp = workspace.method(for: sel)
-        let fn = unsafeBitCast(imp, to: IconFn.self)
-        // format=2 -> 60x60 variant; scale 2 for @2x
-        return fn(workspace, sel, bundleId as NSString, 2, 2.0)
+        guard let method = class_getClassMethod(uiImageClass, sel) else { return nil }
+        typealias IconFn = @convention(c) (AnyObject, Selector, NSString, Int, CGFloat) -> Unmanaged<UIImage>?
+        let fn = unsafeBitCast(method_getImplementation(method), to: IconFn.self)
+        let img = fn(uiImageClass, sel, bundleId as NSString, 2, 2.0)
+        return img?.takeUnretainedValue()
     }
 }

@@ -15,6 +15,7 @@ struct AppDetailView: View {
             }
         }
         .listStyle(InsetGroupedListStyle())
+        .refreshable { await vm.load(for: app, env: env, forceRefresh: true) }
         .navigationBarTitle(app.localizedName, displayMode: .inline)
         .onAppear {
             guard !hasAppeared else { return }
@@ -101,6 +102,10 @@ struct AppDetailView: View {
 
     @ViewBuilder private var actionSection: some View {
         Section(header: Text("Actions")) {
+            Button(action: { Task { await vm.reinstallCurrent(for: app, env: env) } }) {
+                Label("Reinstall current version", systemImage: "arrow.down.circle")
+            }
+
             Button(action: { vm.showingPicker = true }) {
                 Label("Pick version to install… (\(vm.versions.count) available)",
                       systemImage: "square.stack.3d.down.right")

@@ -7,7 +7,7 @@ struct ITunesLookupResponse: Decodable {
     let results: [ITunesApp]
 }
 
-struct ITunesApp: Decodable, Hashable {
+struct ITunesApp: Codable, Hashable {
     let trackId: Int64
     let bundleId: String
     let trackName: String

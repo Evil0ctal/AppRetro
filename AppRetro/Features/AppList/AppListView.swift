@@ -4,7 +4,12 @@ struct AppListView: View {
     @EnvironmentObject private var env: AppRetroEnvironment
     @StateObject private var vm = AppListViewModel()
     @State private var hasAppeared = false
-    @State private var showingDownloadByLink = false
+    @State private var activeSheet: ListSheet?
+
+    enum ListSheet: Int, Identifiable {
+        case link, backups, account, settings
+        var id: Int { rawValue }
+    }
 
     var body: some View {
         NavigationView {
@@ -21,11 +26,27 @@ struct AppListView: View {
                     hasAppeared = true
                     reload()
                 }
-                .sheet(isPresented: $showingDownloadByLink) {
-                    DownloadByLinkView().environmentObject(env)
+                // NavigationLink inside a Menu does not navigate on iOS 15, so each
+                // menu item opens its destination as a sheet instead.
+                .sheet(item: $activeSheet) { sheet in
+                    NavigationView {
+                        sheetContent(sheet)
+                            .navigationBarItems(leading: Button("Done") { activeSheet = nil })
+                    }
+                    .navigationViewStyle(StackNavigationViewStyle())
+                    .environmentObject(env)
                 }
         }
         .navigationViewStyle(StackNavigationViewStyle())
+    }
+
+    @ViewBuilder private func sheetContent(_ sheet: ListSheet) -> some View {
+        switch sheet {
+        case .link:     DownloadByLinkView()
+        case .backups:  BackupListView()
+        case .account:  AccountView()
+        case .settings: SettingsView()
+        }
     }
 
     private func reload() {
@@ -34,12 +55,10 @@ struct AppListView: View {
 
     private var trailingMenu: some View {
         Menu {
-            Button(action: { showingDownloadByLink = true }) {
-                Label("Install from Link…", systemImage: "link")
-            }
-            NavigationLink(destination: BackupListView()) { Label("Backups", systemImage: "clock.arrow.circlepath") }
-            NavigationLink(destination: AccountView()) { Label("Account", systemImage: "person.crop.circle") }
-            NavigationLink(destination: SettingsView()) { Label("Settings", systemImage: "gear") }
+            Button { activeSheet = .link } label: { Label("Install from Link…", systemImage: "link") }
+            Button { activeSheet = .backups } label: { Label("Backups", systemImage: "clock.arrow.circlepath") }
+            Button { activeSheet = .account } label: { Label("Account", systemImage: "person.crop.circle") }
+            Button { activeSheet = .settings } label: { Label("Settings", systemImage: "gear") }
         } label: {
             Image(systemName: "ellipsis.circle")
         }
