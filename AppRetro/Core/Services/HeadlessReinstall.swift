@@ -39,6 +39,18 @@ enum HeadlessReinstall {
                            source: "file", env: env)
     }
 
+    /// URL-scheme entry: `appretro://reinstall?bundle=<id>&version=<latest|number>`.
+    /// iOS shows its own "Open in AppRetro?" confirmation first — that prompt is the
+    /// user-consent gate, so this is for manual / internal automation, not for
+    /// unattended triggering from untrusted contexts.
+    static func handle(url: URL, env: AppRetroEnvironment) async {
+        guard url.scheme == "appretro", url.host == "reinstall" else { return }
+        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        await runReinstall(bundle: items.first { $0.name == "bundle" }?.value,
+                           version: items.first { $0.name == "version" }?.value ?? "latest",
+                           source: "url", env: env)
+    }
+
     /// Core: resolve trackId → ASD purchase → write result.
     private static func runReinstall(bundle: String?, version: String, source: String,
                                      env: AppRetroEnvironment) async {
