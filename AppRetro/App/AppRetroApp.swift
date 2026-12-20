@@ -24,11 +24,17 @@ struct AppRetroApp: App {
                     await HeadlessReinstall.checkPendingCommand(env: env)
                 }
                 .onChange(of: scenePhase) { phase in
-                    // Re-check on every foreground, not just cold launch — a daemon
-                    // `uiopen -b` warm-foregrounds an already-running AppRetro without
-                    // re-firing `.task`, so the command file would otherwise be missed.
-                    if phase == .active {
+                    switch phase {
+                    case .active:
+                        // Re-check on every foreground, not just cold launch — a daemon
+                        // `uiopen -b` warm-foregrounds an already-running AppRetro without
+                        // re-firing `.task`, so the command file would otherwise be missed.
                         Task { await HeadlessReinstall.checkPendingCommand(env: env) }
+                    case .background:
+                        // Lets a running reinstall know it should not return to Home.
+                        HeadlessReinstall.noteDidEnterBackground()
+                    default:
+                        break
                     }
                 }
         }

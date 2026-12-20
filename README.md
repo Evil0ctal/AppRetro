@@ -93,10 +93,11 @@ uiopen "appretro://reinstall?bundle=com.example.app&version=latest"
 ### 2. Command file (modal-free)
 
 Write a JSON command, then launch AppRetro with no URL (so there is no
-confirmation dialog). On launch it reads and consumes the command, runs it,
-writes the outcome, and returns to the Home Screen while the download
-proceeds in the background. This is the path for unattended automation (a
-daemon, a test harness, a device-automation host):
+confirmation dialog). On launch, or when it comes back to the foreground, it
+reads and consumes the command, runs it, writes the outcome, and returns to
+the Home Screen while the download proceeds in the background. This is the
+path for unattended automation (a daemon, a test harness, a device-automation
+host):
 
 ```bash
 echo '{"bundle":"com.example.app","version":"latest"}' > /var/tmp/appretro_command.json
@@ -109,7 +110,17 @@ echo '{"bundle":"com.example.app","version":"latest"}' > /var/tmp/appretro_comma
 | Field     | Required | Meaning |
 |-----------|----------|---------|
 | `bundle`  | yes      | Target app's bundle identifier, e.g. `com.example.app`. |
-| `version` | no       | `latest` / `current` / `0` / absent → reinstall the installed version. A positive integer → that version's `external_identifier` (`appExtVrsId`). |
+| `version` | no       | `latest` / `current` / `0` / absent → reinstall the installed version. A positive integer → that version's `external_identifier` (`appExtVrsId`). Any other string, such as `9.58` → the version with that version string. In the command file it may be a JSON string or number. |
+
+**One reinstall at a time**
+
+- A command file written while a reinstall is running stays on disk and runs
+  as soon as the current one finishes.
+- A deeplink that arrives while a reinstall is running is not queued: it gets
+  an `"ok": false` result with the message `busy: another reinstall is running`.
+- AppRetro returns to the Home Screen only if it stayed in the foreground for
+  the whole run. If it is moved to the background mid-run, it finishes the run
+  there (the result is still written) and leaves the screen alone.
 
 **Result** — written to `/var/tmp/appretro_last_result.json`:
 
@@ -129,9 +140,11 @@ echo '{"bundle":"com.example.app","version":"latest"}' > /var/tmp/appretro_comma
 
 Poll that file for `"ok": true` to confirm the purchase was dispatched; the
 download then runs in the background via `appstored` (watch the Home Screen
-icon for its progress ring). A marker at `/var/tmp/appretro_task_marker.txt`
-is written on every launch — handy for confirming the launch hook fired and
-`/var/tmp` is writable.
+icon for its progress ring). On failure `"ok"` is `false` and `message` says
+why, for example `missing bundle`, `invalid command file: expected a JSON
+object`, or the busy message above. A marker at
+`/var/tmp/appretro_task_marker.txt` is written on every launch and foreground,
+which is handy for confirming the hook fired and `/var/tmp` is writable.
 
 ## Requirements
 
