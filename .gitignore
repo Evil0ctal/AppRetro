@@ -1,0 +1,35 @@
+# Xcode
+*.xcodeproj/
+*.xcworkspace/
+!*.xcodeproj/project.pbxproj
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.moved-aside
+
+# Swift Package Manager
+.build/
+.swiftpm/
+Packages/
+Package.resolved
+
+# IDEs
+.idea/
+.vscode/
+
+# macOS
+.DS_Store
+
+# Build output
+*.ipa
+*.tipa
+*.dSYM.zip
+*.dSYM
+
+# Generated
+AppRetro.xcodeproj
+
+# Local-only notes and session memory
+docs/
+.claude/

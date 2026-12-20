@@ -1,0 +1,82 @@
+name: AppRetro
+options:
+  bundleIdPrefix: org.evil0ctal
+  # TrollStore's own supported range is iOS 14.0 beta 2 - 16.6.1, 16.7 RC, 17.0.
+  # Xcode 27+ refuses deployment targets below 15.0, so local builds will fail
+  # here. Use the GitHub Actions workflow (.github/workflows/build-tipa.yml),
+  # which pins Xcode 15.4 on macos-14 — that toolchain supports iOS 14.
+  deploymentTarget:
+    iOS: "14.0"
+  createIntermediateGroups: true
+  xcodeVersion: "15.4"
+  developmentLanguage: "en"
+  groupSortPosition: top
+
+settings:
+  base:
+    SWIFT_VERSION: 5.9
+    IPHONEOS_DEPLOYMENT_TARGET: 14.0
+    # TrollStore-signed: disable automatic signing, don't require a provisioning profile
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: ""
+    CODE_SIGNING_REQUIRED: "NO"
+    CODE_SIGNING_ALLOWED: "NO"
+    ENTITLEMENTS_REQUIRED: "NO"
+    # Allow using private frameworks via -undefined dynamic_lookup
+    OTHER_LDFLAGS: "$(inherited) -framework UIKit -framework Foundation -Wl,-undefined,dynamic_lookup"
+    # Private framework search paths (works only for Xcode builds that use the iPhoneOS SDK PrivateFrameworks folder)
+    FRAMEWORK_SEARCH_PATHS:
+      - "$(SDKROOT)/System/Library/PrivateFrameworks"
+    # We dlopen private frameworks at runtime so no linker time weak link is required,
+    # but we still declare an ObjC bridging header for header-only declarations.
+    SWIFT_OBJC_BRIDGING_HEADER: AppRetro/App/AppRetro-Bridging-Header.h
+    CLANG_ENABLE_MODULES: "YES"
+    SWIFT_OBJC_INTERFACE_HEADER_NAME: AppRetro-Swift.h
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ENABLE_BITCODE: "NO"
+    GCC_PREPROCESSOR_DEFINITIONS:
+      - "$(inherited)"
+
+targets:
+  AppRetro:
+    type: application
+    platform: iOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: AppRetro
+        excludes:
+          - "**/.DS_Store"
+    resources:
+      - path: AppRetro/Resources
+    info:
+      path: AppRetro/App/Info.plist
+      properties:
+        CFBundleDevelopmentRegion: en
+        CFBundleDisplayName: AppRetro
+        CFBundleName: AppRetro
+        CFBundleShortVersionString: "2.0"
+        CFBundleVersion: "1"
+        CFBundlePackageType: APPL
+        CFBundleLocalizations: [en]
+        CFBundleSupportedPlatforms: [iPhoneOS]
+        LSRequiresIPhoneOS: true
+        MinimumOSVersion: "14.0"
+        UIDeviceFamily: [1, 2]
+        UIRequiredDeviceCapabilities: [arm64]
+        UIRequiresFullScreen: true
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+          NSAllowsLocalNetworking: true
+        SBAppUsesLocalNotifications: true
+        UIPrerenderedIcon: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.evil0ctal.appretro
+        INFOPLIST_FILE: AppRetro/App/Info.plist

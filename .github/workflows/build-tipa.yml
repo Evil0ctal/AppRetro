@@ -1,0 +1,118 @@
+name: Build .tipa
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      configuration:
+        description: Build configuration
+        type: choice
+        default: Release
+        options: [Release, Debug]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # macos-14 ships Xcode 15.x which permits IPHONEOS_DEPLOYMENT_TARGET=14.0.
+    # Newer runners (macos-15, macos-latest) default to Xcode 16+ which
+    # bumps the floor to 15.0 — avoid.
+    runs-on: macos-14
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode 15.4
+        run: sudo xcode-select --switch /Applications/Xcode_15.4.app
+
+      - name: Show toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+          swift --version
+
+      - name: Install XcodeGen and ldid
+        run: brew install xcodegen ldid
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build .app
+        env:
+          CONFIG: ${{ github.event.inputs.configuration || 'Release' }}
+        run: |
+          xcodebuild \
+            -project AppRetro.xcodeproj \
+            -scheme AppRetro \
+            -configuration "$CONFIG" \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            ENTITLEMENTS_REQUIRED=NO \
+            ONLY_ACTIVE_ARCH=NO \
+            ARCHS=arm64 \
+            build | xcbeautify --quiet || true
+          # xcodebuild's exit status is masked by the pipe; verify the .app
+          test -d "build/DerivedData/Build/Products/${CONFIG}-iphoneos/AppRetro.app" \
+            || (echo "Build output missing" && exit 1)
+
+      - name: Package .tipa
+        env:
+          CONFIG: ${{ github.event.inputs.configuration || 'Release' }}
+        run: |
+          APP="build/DerivedData/Build/Products/${CONFIG}-iphoneos/AppRetro.app"
+          STAGE="$RUNNER_TEMP/stage"
+          rm -rf "$STAGE"
+          mkdir -p "$STAGE/Payload"
+          cp -R "$APP" "$STAGE/Payload/"
+          codesign --remove-signature "$STAGE/Payload/AppRetro.app/AppRetro" || true
+          # Apply TrollStore entitlements via ldid. Without this, private
+          # frameworks refuse to load at runtime.
+          ldid -SAppRetro/App/entitlements.plist "$STAGE/Payload/AppRetro.app/AppRetro"
+          mkdir -p artifacts
+          (cd "$STAGE" && zip -r -X - Payload) > artifacts/AppRetro.tipa
+          ls -lh artifacts/
+
+      - name: Compute checksums
+        run: |
+          cd artifacts
+          shasum -a 256 *.tipa > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AppRetro-tipa
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    # Publish a GitHub Release on tag pushes (e.g. v2.0.0).
+    # Uses the first-party `gh` CLI rather than a third-party action so
+    # there is no untrusted dependency to pin/update.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: AppRetro-tipa
+          path: artifacts
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            --title "${GITHUB_REF_NAME}" \
+            --generate-notes \
+            artifacts/*

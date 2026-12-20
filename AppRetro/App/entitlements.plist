@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Applied to the binary by `ldid -S<path> <bin>` during packaging. These
+  unlock the private frameworks AppRetro depends on (ASDPurchaseManager,
+  SKUIItemStateCenter, LSApplicationWorkspace._applicationIconImage...).
+  Without `platform-application` the binary cannot look up any of them at
+  runtime; without `com.apple.itunesstored.private` the Store APIs refuse
+  the purchase call. TrollStore itself has to be installed on the device
+  for these to be honored.
+-->
+<plist version="1.0">
+<dict>
+    <key>platform-application</key>
+    <true/>
+    <key>application-identifier</key>
+    <string>org.evil0ctal.appretro</string>
+
+    <!-- Required for ASDPurchaseManager / SKUIItemStateCenter -->
+    <key>com.apple.itunesstored.private</key>
+    <true/>
+
+    <!-- Needed to keep LaunchServices in sync after an app install -->
+    <key>com.apple.lsapplicationworkspace.rebuildappdatabases</key>
+    <true/>
+
+    <!-- Allow enumerating/uninstalling other apps and freeing cached space -->
+    <key>com.apple.private.uninstall.deletion</key>
+    <true/>
+    <key>com.apple.mobile.deleted.AllowFreeSpace</key>
+    <true/>
+    <key>com.apple.private.mobileinstall.allowedSPI</key>
+    <array>
+        <string>UninstallForLaunchServices</string>
+        <string>Lookup</string>
+        <string>SetCapabilities</string>
+    </array>
+
+    <!-- Sandbox relaxation so we can read bundle metadata and container data -->
+    <key>com.apple.private.security.no-sandbox</key>
+    <true/>
+    <key>com.apple.private.security.container-required</key>
+    <true/>
+    <key>com.apple.private.MobileContainerManager.allowed</key>
+    <true/>
+    <key>com.apple.private.security.storage.AppBundles</key>
+    <true/>
+    <key>com.apple.private.security.storage-exempt.heritable</key>
+    <true/>
+    <key>com.apple.security.exception.files.absolute-path.read-write</key>
+    <array>
+        <string>/</string>
+    </array>
+
+    <!-- Notifications for post-install activity -->
+    <key>SBAppUsesLocalNotifications</key>
+    <true/>
+</dict>
+</plist>
